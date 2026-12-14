@@ -1,21 +1,19 @@
-# v0.2.0 — Custom duration profiles
+# v0.3.0 — Streamlined dashboard
 
-This release adds configurable session duration shortcuts to the native Sessions dashboard.
+This release streamlines the dashboard by removing the decorative visualization and its animation code. The interface focuses on session control, duration profiles, and recorded history.
 
-## What's new
+## Included
 
-- Create, rename, edit, remove and reorder up to 12 duration profiles.
-- Set each duration from one minute to 720 hours using hours and minutes, with optional custom names.
-- The default profiles remain 5 hours and 12 hours. Restore defaults or cancel edits at any time.
-- Profiles persist in browser-local preferences; saving or resetting them never starts a workload or modifies a running session.
-- Existing CLI commands, scheduling modes, session history and data-directory layout are unchanged.
+- Custom duration profiles, with 5-hour and 12-hour defaults.
+- Command pane, seven themes, Maximum and Friendly modes.
+- Unchanged GPU engine, session accounting, history storage, exports, and CLI.
 
 ## Installation
 
-Download `gpu-burn-rs-windows-x64.zip` for the full package with CUDA runtime libraries. Extract the archive and launch `Sessions.cmd`. A compatible installed NVIDIA Windows driver is required. The minimal archive requires a compatible local CUDA runtime.
+Download `gpu-burn-rs-windows-x64.zip` for the full package with CUDA runtime libraries. Extract the archive and launch `Sessions.cmd`. A compatible NVIDIA Windows driver is required. The minimal archive requires a compatible local CUDA runtime.
 
-Stop any active sessions and close the dashboard before updating the application. Preserve the existing data directory; session history is separate from the program files. The application is unsigned.
+Stop active sessions and close the dashboard before updating. Preserve the existing data directory and use the same browser and dashboard origin to retain saved profiles. No history migration is required. The application is unsigned.
 
 ## Validation
 
-The release workflow requires Windows and Linux software checks, process and HTTP integration tests, Chromium tests (including custom profiles), and NVRTC kernel compilation. Physical GPU execution, long-duration stability, thermals and desktop responsiveness require separate hardware validation.
+The release workflow requires Windows and Linux software checks, HTTP/process integration tests, Chromium tests, and NVRTC kernel compilation. Physical GPU execution and long-duration stability require hardware validation.

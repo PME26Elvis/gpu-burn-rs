@@ -55,12 +55,10 @@ Mode selection affects the next session. There is one active session per data di
 - **All time** by default, or choose a local calendar date. A session spanning that date contributes only the overlapping interval.
 - Seven full visual themes, stored locally in the browser.
 - Optional **Command** pane with `start n`, `stop`, `status`, `help`, `clear` and command history.
-- Optional **Neural Flow** animation. Both panes can be dragged, resized, reset, closed with Escape and operated with a keyboard.
+- The Command pane can be dragged, resized, reset, closed with Escape and operated with a keyboard.
 - Strict Content Security Policy, external local CSS/JS, no CDN, telemetry, remote chat service or network model.
 
 Profiles support 1–12 shortcuts, each from one minute to 720 hours. Profile preferences are stored in the current browser and dashboard origin (host and port), like other UI preferences. Saving or resetting profiles does not start a workload or change the duration of an active session; the selected Session mode applies when a profile is launched. Clearing browser site data restores defaults. Existing session history is independent of these preferences.
-
-Neural Flow is explicitly decorative. Its Canvas 2D animation has a low frame-rate budget and pauses when hidden or closed. JavaScript computation runs on the CPU, but a browser may still use the GPU for Canvas rendering or compositing; the application cannot guarantee exclusively CPU rendering from page JavaScript. Keep the pane closed if minimum display overhead is the priority.
 
 ## How the workload works
 

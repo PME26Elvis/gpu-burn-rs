@@ -103,6 +103,3 @@ GFLOP/s uses the conventional `2*N^3` operations per GEMM. The original embeds a
 older profiler-derived estimate of 1,100,048,498,688 operations for N=8192; the
 conventional value is 1,099,511,627,776. Reports are therefore intentionally not
 numerically identical even at identical timing.
-
-The frontend's synthetic neural animation is independent of these measurements
-and does not display fabricated GPU utilization or model-training statistics.

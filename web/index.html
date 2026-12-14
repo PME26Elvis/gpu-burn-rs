@@ -73,21 +73,9 @@
       </div>
     </form>
   </dialog>
-  <nav class="tool-dock" aria-label="Optional tools">
-    <button id="neural-launcher" type="button" aria-expanded="false" aria-controls="neural-panel"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><path d="M4 5 10 3l6 5-3 8-8-2-1-9Zm0 0 9 11M10 3 5 14M16 8 5 14"/><circle cx="4" cy="5" r="1.4" fill="currentColor"/><circle cx="10" cy="3" r="1.4" fill="currentColor"/><circle cx="16" cy="8" r="1.4" fill="currentColor"/><circle cx="13" cy="16" r="1.4" fill="currentColor"/><circle cx="5" cy="14" r="1.4" fill="currentColor"/></svg>Neural Flow</button>
-    <span aria-hidden="true"></span>
+  <nav class="tool-dock" aria-label="Session tools">
     <button id="command-launcher" type="button" aria-expanded="false" aria-controls="command-panel"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 5 5 5-5 5m7 0h5"/></svg>Command</button>
   </nav>
-  <section class="floating-panel neural-panel" id="neural-panel" hidden role="dialog" aria-modal="false" aria-labelledby="neural-title">
-    <header class="floating-head" id="neural-drag" tabindex="0" aria-label="Move Neural Flow window. Drag or use arrow keys.">
-      <div class="floating-heading"><p class="eyebrow">SESSIONS / VISUAL LAB</p><h2 id="neural-title">Neural Flow<span>.</span></h2></div>
-      <div class="floating-actions"><button type="button" class="icon-button reset-window" aria-label="Reset Neural Flow window position" title="Reset position and size">↺</button><button type="button" class="icon-button close-window" aria-label="Close Neural Flow">×</button></div>
-    </header>
-    <div class="visual-toolbar"><span class="visual-kind">SYNTHETIC SIGNAL</span><label for="neural-fps">Motion<select id="neural-fps"><option value="12">Eco · 12 FPS</option><option value="24">Smooth · 24 FPS</option></select></label></div>
-    <div class="neural-stage"><canvas id="neural-canvas" width="720" height="320" aria-label="Decorative neural network signals. This is not live computation."></canvas></div>
-    <div class="visual-foot"><span>VISUAL ONLY · NO LIVE DATA</span><span id="neural-state">Paused</span></div>
-    <button type="button" class="window-resize" aria-label="Resize Neural Flow window. Drag or use arrow keys."></button>
-  </section>
   <section class="floating-panel command-panel" id="command-panel" hidden role="dialog" aria-modal="false" aria-labelledby="command-title">
     <header class="floating-head" id="command-drag" tabindex="0" aria-label="Move Command window. Drag or use arrow keys.">
       <div class="floating-heading"><p class="eyebrow">SESSIONS / LOCAL CONTROL</p><h2 id="command-title">Command<span>.</span></h2></div>

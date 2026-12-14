@@ -23,7 +23,7 @@ test('real Rust API controls a detached simulated session and durable history',a
   await page.keyboard.press('Escape');
   const total=await page.request.get('/total.txt');expect(total.ok()).toBe(true);expect(await total.text()).toContain('Total hours:');
   const csv=await page.request.get('/history.csv');expect(csv.ok()).toBe(true);expect(await csv.text()).toContain('interrupted');
-  await page.locator('#neural-launcher').click();await expect(page.locator('#neural-state')).toHaveText('12 FPS target');
-  await page.locator('#neural-panel .close-window').click();
+  await expect(page.locator('canvas')).toHaveCount(0);
+  await expect(page.locator('.tool-dock button')).toHaveCount(1);
   expect(errors).toEqual([]);
 });

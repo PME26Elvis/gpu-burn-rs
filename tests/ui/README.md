@@ -23,8 +23,7 @@ then intercepts only `/api/` requests with explicit fixtures. It verifies:
 - profile editing, validation, ordering, cancellation, reset, persistence, corrupt-storage recovery, and changes that do not affect active sessions;
 - duplicate prevention and error messages without false success responses;
 - seven theme variants, browser preference storage, and a 320px viewport;
-- keyboard and pointer window controls, a fixed raster canvas, animation pause on
-  close, and no side effects from opening decorative tools;
+- keyboard and pointer command window controls, and no side effects from opening or closing the window;
 - an explicit simulation label, so test sessions are not presented as device work.
 
 `test:ui:integration` starts the actual Rust executable in `--simulate` mode in a
@@ -52,12 +51,6 @@ never passed to a shell. `clear` clears only the in-memory transcript. Theme
 preferences persist; the date range returns to All time when the page reloads.
 The maximum of 80 transcript entries avoids unbounded UI memory growth.
 
-Neural Flow is a synthetic visualization independent of session activity. It is
-off by default, caches the static network, draws a fixed 720 × 320 Canvas 2D
-surface at a 12 or 24 FPS target, and stops its timer when closed or the document
-is hidden. `willReadFrequently` requests a software-oriented canvas; it is not a
-promise that the browser or Windows compositor uses zero GPU resources.
-
-Both tool panes are non-modal. Drag a title, drag a lower-right handle, use arrows
-on the focused title/handle, or use the reset icon. Escape closes the uppermost
-open tool. Positions last for the page lifetime and are clamped into the viewport.
+The Command pane is non-modal. Drag its title or lower-right handle, use arrows
+on the focused title/handle, or use the reset icon. Escape closes the pane.
+Its position lasts for the page lifetime and is clamped into the viewport.

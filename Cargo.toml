@@ -1,6 +1,6 @@
 [package]
 name = "gpu-burn-rs"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.100"
 description = "Native CUDA stress testing with a local Sessions dashboard and durable history"

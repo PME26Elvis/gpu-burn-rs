@@ -92,21 +92,22 @@ test('all seven themes persist and have no horizontal overflow at 320px',async({
   await expect(page.locator('#command-panel')).toBeHidden();expect(errors).toEqual([]);
 });
 
-test('tool windows drag, resize, reset and close without starting any session',async({page},testInfo)=>{
+test('command window drag, resize, reset and close do not start sessions',async({page},testInfo)=>{
   const {writes,errors}=await fixture(page);
-  await expect(page.locator('#neural-panel')).toBeHidden();await page.locator('#neural-launcher').click();
-  await expect(page.locator('#neural-state')).toHaveText('12 FPS target');
-  await page.locator('#command-launcher').click();await page.screenshot({path:testInfo.outputPath('optional-tools.png'),fullPage:true,animations:'disabled'});
-  await page.locator('#command-panel .close-window').click();
-  const panel=page.locator('#neural-panel'),start=await panel.boundingBox(),head=await page.locator('#neural-drag').boundingBox();
-  await page.mouse.move(head.x+100,head.y+20);await page.mouse.down();await page.mouse.move(head.x+240,head.y-40,{steps:8});await page.mouse.up();
-  await expect.poll(async()=>Math.round((await panel.boundingBox()).x)).toBeGreaterThan(Math.round(start.x)+100);
+  await expect(page.locator('#command-panel')).toBeHidden();
+  await expect(page.locator('canvas')).toHaveCount(0);
+  await expect(page.locator('.tool-dock button')).toHaveCount(1);
+  await page.locator('#command-launcher').click();
+  await page.screenshot({path:testInfo.outputPath('command-window.png'),fullPage:true,animations:'disabled'});
+  const panel=page.locator('#command-panel'),start=await panel.boundingBox(),head=await page.locator('#command-drag').boundingBox();
+  await page.mouse.move(head.x+100,head.y+20);await page.mouse.down();await page.mouse.move(head.x-40,head.y-40,{steps:8});await page.mouse.up();
+  await expect.poll(async()=>Math.round((await panel.boundingBox()).x)).toBeLessThan(Math.round(start.x)-100);
   const handle=panel.locator('.window-resize');await handle.focus();await page.keyboard.press('Shift+ArrowLeft');
   await expect.poll(async()=>Math.round((await panel.boundingBox()).width)).toBeLessThan(Math.round(start.width));
-  await page.locator('#neural-fps').selectOption('24');await expect(page.locator('#neural-state')).toHaveText('24 FPS target');
-  await panel.locator('.reset-window').click();await expect.poll(async()=>Math.round((await panel.boundingBox()).x)).toBe(18);
-  await page.keyboard.press('Escape');await expect(panel).toBeHidden();await expect(page.locator('#neural-state')).toHaveText('Paused');
-  await expect(page.locator('#neural-launcher')).toBeFocused();expect(writes).toHaveLength(0);expect(errors).toEqual([]);
+  await panel.locator('.reset-window').click();
+  await expect.poll(async()=>Math.round((await panel.boundingBox()).x)).toBe(Math.round(start.x));
+  await page.keyboard.press('Escape');await expect(panel).toBeHidden();
+  await expect(page.locator('#command-launcher')).toBeFocused();expect(writes).toHaveLength(0);expect(errors).toEqual([]);
 });
 
 test('simulation is explicitly labeled',async({page})=>{

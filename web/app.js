@@ -265,14 +265,14 @@
   ui.stop.addEventListener('click', () => {void stop().catch(() => {});});
 
   // Floating surfaces are non-modal: the dashboard remains usable beside them.
-  function floating(id, launcherId, defaultSize, onOpenChange) {
+  function floating(id, launcherId, defaultSize) {
     const panel=$(id), launcher=$(launcherId), header=panel.querySelector('.floating-head');
     const handle=panel.querySelector('.window-resize'), reset=panel.querySelector('.reset-window');
     let initialized=false, frame=null;
     const clamp=(v,min,max)=>Math.max(min,Math.min(v,Math.max(min,max)));
     function apply(rect) {
       const vw=document.documentElement.clientWidth,vh=window.innerHeight;
-      const minH=id==='command-panel'?350:250;
+      const minH=350;
       const w=clamp(rect.width,Math.min(290,vw-16),vw-16),h=clamp(rect.height,Math.min(minH,vh-16),vh-16);
       const x=clamp(rect.left,8,vw-w-8),y=clamp(rect.top,8,vh-h-8);
       Object.assign(panel.style,{left:`${x}px`,top:`${y}px`,width:`${w}px`,height:`${h}px`,right:'auto',bottom:'auto'});
@@ -280,15 +280,14 @@
     }
     function initial() {
       const w=Math.min(defaultSize[0],document.documentElement.clientWidth-24),h=Math.min(defaultSize[1],window.innerHeight-100);
-      apply({left:id==='command-panel'?document.documentElement.clientWidth-w-18:18,top:Math.max(12,window.innerHeight-h-80),width:w,height:h});
+      apply({left:document.documentElement.clientWidth-w-18,top:Math.max(12,window.innerHeight-h-80),width:w,height:h});
     }
     function raise() {panel.style.zIndex=String(++frontDepth);}
     function open(value) {
       if (value===!panel.hidden) return;
       panel.hidden=!value;launcher.setAttribute('aria-expanded',String(value));
-      if (value) {if(!initialized)initial();else apply(panel.getBoundingClientRect());raise();(id==='command-panel'?$('command-input'):header).focus({preventScroll:true});}
+      if (value) {if(!initialized)initial();else apply(panel.getBoundingClientRect());raise();$('command-input').focus({preventScroll:true});}
       else if (panel.contains(document.activeElement)) launcher.focus({preventScroll:true});
-      onOpenChange?.(value);
     }
     launcher.addEventListener('click',()=>open(panel.hidden));
     panel.querySelector('.close-window').addEventListener('click',()=>open(false));
@@ -365,59 +364,9 @@
     if(e.key==='ArrowDown'){e.preventDefault();historyIndex=Math.min(commandHistory.length,historyIndex+1);input.value=commandHistory[historyIndex]||'';}
   });
 
-  // Synthetic decoration only. Fixed-size 2D raster, cached topology, no WebGL.
-  // willReadFrequently is a software-rendering hint, not a hardware guarantee.
-  const canvas=$('neural-canvas'),fps=$('neural-fps'),neuralState=$('neural-state');
-  const W=720,H=320,counts=[5,8,10,8,5],layerNames=['INPUT','ENCODE','LATENT','DECODE','OUTPUT'];
-  const colors=['#75e0d1','#8fd6ec','#9bb9ff','#b5a5f4','#c3d4fa'];
-  const layers=counts.map((n,k)=>Array.from({length:n},(_,i)=>({x:65+k*147.5,y:57+i*166/(n-1)})));
-  let context=null,background=null,timer=null,lastTime=0,visualTime=0;
-  const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
-  if(!reduceMotion.matches&&storage.get('sessions.motion.fps')==='24')fps.value='24';
-  function line(c,x1,y1,x2,y2,color,width=1){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.strokeStyle=color;c.lineWidth=width;c.stroke();}
-  function circle(c,x,y,r,color){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=color;c.fill();}
-  function initCanvas(){
-    if(context&&background)return true;
-    context=canvas.getContext('2d',{alpha:false,willReadFrequently:true});
-    background=document.createElement('canvas');background.width=W;background.height=H;
-    const c=background.getContext('2d',{alpha:false,willReadFrequently:true});
-    if(!context||!c){neuralState.textContent='Canvas unavailable';background=null;return false;}
-    const fill=c.createLinearGradient(0,0,W,H);fill.addColorStop(0,'#0c1725');fill.addColorStop(1,'#131927');c.fillStyle=fill;c.fillRect(0,0,W,H);
-    for(let x=0;x<W;x+=20)line(c,x,0,x,H,'rgba(140,170,210,.045)');
-    for(let y=0;y<H;y+=20)line(c,0,y,W,y,'rgba(140,170,210,.045)');
-    for(let k=0;k<layers.length-1;k++)for(const a of layers[k])for(const b of layers[k+1])line(c,a.x,a.y,b.x,b.y,'rgba(135,177,215,.085)',.7);
-    c.textAlign='center';c.font='10px monospace';
-    layers.forEach((layer,k)=>{c.fillStyle='#7c94b0';c.fillText(layerNames[k],layer[0].x,27);for(const p of layer){circle(c,p.x,p.y,7,'rgba(137,190,225,.06)');circle(c,p.x,p.y,3.5,'#24405a');}});
-    line(c,22,242,W-22,242,'rgba(150,180,220,.17)');c.textAlign='left';c.font='9px monospace';c.fillStyle='#8197b1';c.fillText('ACTIVATION TEXTURE',25,259);return true;
-  }
-  function draw(t){
-    context.drawImage(background,0,0);
-    layers.forEach((layer,k)=>layer.forEach((p,i)=>{const a=.5+.5*Math.sin(t*2.1+i*1.31-k*1.47);context.globalAlpha=.07+a*.12;circle(context,p.x,p.y,7+a*4,colors[k]);context.globalAlpha=.25+a*.75;circle(context,p.x,p.y,2.4+a*1.5,colors[k]);}));
-    for(let j=0;j<22;j++){
-      const phase=((t*.21+j/22)%1)*4,k=Math.min(3,Math.floor(phase)),u=phase-k;
-      const a=layers[k][(j*7+k*3+j*k)%counts[k]],b=layers[k+1][(j*7+(k+1)*3+j*(k+1))%counts[k+1]];
-      const x=a.x+(b.x-a.x)*u,y=a.y+(b.y-a.y)*u,tail=Math.max(0,u-.17);
-      context.globalAlpha=.15;line(context,a.x,a.y,b.x,b.y,colors[k],.8);context.globalAlpha=.65;line(context,a.x+(b.x-a.x)*tail,a.y+(b.y-a.y)*tail,x,y,colors[k],1.2);
-      context.globalAlpha=.1;circle(context,x,y,7,colors[k]);context.globalAlpha=.35;circle(context,x,y,3.5,colors[k]);context.globalAlpha=.95;circle(context,x,y,1.6,'#e8ffff');
-    }
-    const cw=(W-50)/48;
-    for(let r=0;r<4;r++)for(let i=0;i<48;i++){const v=.5+.5*Math.sin(i*.39+t*1.75+r*1.8+Math.sin(i*.21-t*.8)*2);context.globalAlpha=.08+v*.65;context.fillStyle=colors[(r+i)%5];context.fillRect(25+i*cw,268+r*10,cw-2,7);}
-    context.globalAlpha=1;
-  }
-  function pauseVisual(){if(timer!==null){clearTimeout(timer);timer=null;}lastTime=0;neuralState.textContent='Paused';}
-  function tick(){
-    timer=null;if($('neural-panel').hidden||document.hidden){pauseVisual();return;}
-    const now=performance.now();if(lastTime)visualTime+=Math.min(.2,(now-lastTime)/1000);lastTime=now;
-    draw(visualTime);neuralState.textContent=`${fps.value} FPS target`;
-    timer=setTimeout(tick,1000/Number(fps.value));
-  }
-  function resumeVisual(){pauseVisual();if($('neural-panel').hidden||document.hidden||!initCanvas())return;tick();}
-  floating('neural-panel','neural-launcher',[660,420],open=>open?resumeVisual():pauseVisual());
-  fps.addEventListener('change',()=>{storage.set('sessions.motion.fps',fps.value);resumeVisual();});
   function focus(){ui.since.max=localToday();void poll();}
   window.addEventListener('focus',focus);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseVisual();else{focus();resumeVisual();}});
-  window.addEventListener('pagehide',pauseVisual);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)focus();});
   chooseRange('');
   setInterval(()=>{if(!document.hidden){ui.since.max=localToday();void poll();}},1000);
 })();
