@@ -311,10 +311,8 @@ pub async fn serve(manager: Manager, port: u16, open: bool) -> Result<()> {
         "Sessions: {url}\nRecords: {}\nCtrl+C closes this service; active sessions continue under their supervisor.",
         manager.data_dir.display()
     );
-    if open {
-        if let Err(e) = process::browser(&url) {
-            eprintln!("Browser: {e:#}. Open {url} manually.");
-        }
+    if open && let Err(e) = process::browser(&url) {
+        eprintln!("Browser: {e:#}. Open {url} manually.");
     }
     axum::serve(listener, router(state))
         .with_graceful_shutdown(async {

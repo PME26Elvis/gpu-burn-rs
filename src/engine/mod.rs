@@ -126,7 +126,7 @@ impl Default for EngineConfig {
 impl EngineConfig {
     pub fn validate(&self) -> Result<()> {
         ensure!(
-            (16..=16384).contains(&self.matrix_size) && self.matrix_size % 16 == 0,
+            (16..=16384).contains(&self.matrix_size) && self.matrix_size.is_multiple_of(16),
             "Matrix size must be a multiple of 16 in 16..16384"
         );
         ensure!(

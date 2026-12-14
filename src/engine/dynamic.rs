@@ -20,11 +20,11 @@ fn directories() -> Vec<PathBuf> {
     if let Some(p) = std::env::var_os("GPU_BURN_CUDA_DIR") {
         dirs.push(p.into());
     }
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(p) = exe.parent() {
-            dirs.push(p.to_path_buf());
-            dirs.push(p.join("runtime").join("cuda"));
-        }
+    if let Ok(exe) = std::env::current_exe()
+        && let Some(p) = exe.parent()
+    {
+        dirs.push(p.to_path_buf());
+        dirs.push(p.join("runtime").join("cuda"));
     }
     if let Some(p) = std::env::var_os("CUDA_PATH") {
         dirs.push(PathBuf::from(&p).join("bin"));
