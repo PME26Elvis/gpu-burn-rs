@@ -1,24 +1,23 @@
 # v0.1.0 — Native Sessions
 
-First complete native Windows implementation: Rust supervisor/CLI/history/server, real CUDA Driver/cuBLAS backend, and an embedded local Sessions dashboard.
+Initial release of gpu-burn-rs, a native Windows CUDA stress-testing tool with a Rust CLI and an embedded local web dashboard.
 
-## Included
+## Features
 
-- FP32/FP64 repeated GEMM and output comparison, tensor math request, all/selected devices and MiB/percentage memory budgets.
-- Maximum and Friendly scheduling, bounded queues, cooperative Stop with process escalation, isolated workers and Windows Job Objects.
-- 5/12 hour profiles, custom `start n`/`stop` command pane, total hours and local-date scopes.
-- Seven themes and optional draggable/resizable Neural Flow and Command panes.
-- Durable checkpoints, crash recovery, readable text/CSV exports and non-destructive idempotent import of the old WSL dashboard SQLite history.
-- Windows/Linux software CI, actual-process/HTTP tests, browser tests under strict CSP and actual NVRTC kernel compilation for compute 7.5/8.6/9.0.
+- Repeated FP32/FP64 matrix multiplication with result comparison, optional tensor math mode, GPU selection and configurable VRAM budgets.
+- Maximum and Friendly scheduling modes, bounded work queues, supervised worker processes, and cooperative cancellation with escalation.
+- Local Sessions dashboard with duration presets, custom commands, progress, and seven visual themes.
+- Persistent session history, cumulative hours, date-range filtering, crash recovery, and text/CSV exports.
+- Optional draggable and resizable Command and Neural Flow panels. Neural Flow is a decorative visualization.
 
-## Download
+## Installation
 
-**Choose `gpu-burn-rs-windows-x64.zip`** for the full package, including CUDA runtime DLLs. Extract it and double-click `Sessions.cmd`. A compatible installed NVIDIA driver is required. The minimal archive needs an existing compatible CUDA runtime.
+Download `gpu-burn-rs-windows-x64.zip` for the full package with CUDA runtime libraries. Extract the archive and launch `Sessions.cmd` to open the dashboard. A compatible installed NVIDIA Windows driver is required. The minimal archive requires a compatible local CUDA runtime.
 
-The application is unsigned. The dashboard defaults to Friendly mode and 60% of available VRAM. Launching the executable without arguments starts a 10-second CLI workload; `Sessions.cmd` opens the dashboard without starting work.
+The application is unsigned. The dashboard defaults to Friendly mode and 60% of available VRAM. Running the executable without arguments starts a 10-second CLI workload; `Sessions.cmd` opens the dashboard without starting work.
 
-## Validation boundary
+## Validation
 
-These assets are published after software CI passes. GPU execution, RTX 3090 long-duration results, WDDM responsiveness and thermal behavior have not been validated by an ordinary hosted runner. Friendly mode and Rust process isolation do not guarantee elimination of driver/device freezes. Read the included validation and parity documentation before interpreting a run as a hardware pass.
+This release passed automated Windows and Linux software checks, process and HTTP integration tests, Chromium interface tests under strict CSP, and NVRTC compilation targeting compute capabilities 7.5, 8.6, and 9.0.
 
-Existing WSL history is preserved. Use `import-history` explicitly to bring its recorded time into the native application; the source database is not modified.
+Physical GPU execution, long-duration stability, thermal behavior, and desktop responsiveness require separate hardware validation. Friendly mode and process isolation do not guarantee recovery from driver or device faults. See the included validation and upstream parity documentation.

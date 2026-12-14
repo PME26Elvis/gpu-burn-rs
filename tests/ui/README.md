@@ -35,14 +35,11 @@ Use `SESSIONS_TEST_BINARY` to supply an alternate compiled binary. On a machine
 with a supported preinstalled Chromium, `PLAYWRIGHT_CHROMIUM_EXECUTABLE` can select
 its absolute path. Otherwise let Playwright install its pinned browser build.
 
-The sandbox used during initial development had no usable Chromium executable;
-its browser download was denied by the network. The suite was subsequently run
-in [GitHub Actions run 49200752499](https://github.com/PME26Elvis/gpu-burn-rs/actions/runs/49200752499)
-on commit `97639ee27cc6f2e6c4ef3eafd5ea3c8def875b0a`: all six UI tests and the
-real-service integration test passed. All seven theme screenshots and the
-optional-tools screenshot in its `browser-test-results` artifact were inspected.
-The screenshots use fixture history, not measured device work. Actual CUDA
-hardware validation is a separate test stage.
+The release CI runs the complete browser suite, including the real-service
+integration test. See [GitHub Actions](https://github.com/PME26Elvis/gpu-burn-rs/actions)
+for per-commit results and browser test artifacts. Screenshots use synthetic test
+records, not measured device work. Physical CUDA hardware validation is a separate
+stage.
 
 ## UI behavior
 

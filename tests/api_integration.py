@@ -3,7 +3,7 @@
 
 Usage: python tests/api_integration.py --exe target/release/gpu-burn-rs.exe
 Every server is launched with --simulate and a fresh temporary data directory.
-No GPU, personal history, system settings, or original WSL files are touched.
+The tests do not access GPU hardware, existing session records, or system settings.
 """
 import argparse
 import csv

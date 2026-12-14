@@ -39,7 +39,7 @@ enum Commands {
     Status(StatusArgs),
     /// Print all-time/range totals or a history CSV.
     History(HistoryArgs),
-    /// Non-destructively import a previous WSL dashboard SQLite database.
+    /// Non-destructively import a compatible session-history SQLite database.
     ImportHistory(ImportArgs),
     /// List CUDA devices.
     List,

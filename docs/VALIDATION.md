@@ -18,17 +18,17 @@ The same committed source is tested in GitHub Actions. Check the exact commit's 
 
 Simulation and ABI fixtures are explicit test inputs and use temporary data directories. A missing CUDA installation produces an error in a normal run; the program never substitutes a fake workload.
 
-## Suggested physical RTX 3090 acceptance
+## Suggested physical hardware acceptance
 
 Use the full native package and current compatible NVIDIA driver. These checks are deliberately separate from the software CI result:
 
-1. `doctor` enumerates the intended GPU. `doctor --compile-kernel --compute 86` validates local compiler loading.
+1. `doctor` enumerates the intended GPU. Use `doctor --compile-kernel --compute N` with the device's compute capability (for example, `86` for compute capability 8.6) to validate local compiler loading.
 2. A 60-second Friendly FP32 run with `-m 50%` completes with at least one verified sweep and zero mismatch count. Inspect the session's worker JSONL log.
 3. Start a longer session, then Stop. Confirm processes exit and VRAM is reclaimed. Repeatedly start/stop to exercise allocation and cleanup.
 4. Close/reopen the browser; restart just the dashboard server. The same session and elapsed counter must remain visible.
 5. Exercise FP64 and tensor-request modes separately. Tensor mode is a request to cuBLAS; hardware usage must be measured, not inferred from a flag.
-6. Compare Friendly and Maximum with the display attached to the tested card. Observe input latency and Windows driver events with your own tools.
-7. Only after short runs behave as expected, perform the desired multi-hour sessions. Compare history checkpoints/exports and Windows event logs afterwards.
+6. Compare Friendly and Maximum with the display attached to the tested card. Observe input latency and Windows driver events with system monitoring tools.
+7. Only after short runs behave as expected, perform longer monitored sessions appropriate to the hardware. Compare history checkpoints/exports and Windows event logs afterwards.
 
 This checklist is not evidence that those hardware checks have already run. A successful stress session does not prove every component or every workload is stable.
 

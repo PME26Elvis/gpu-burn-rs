@@ -11,7 +11,8 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:8787',
     viewport: { width: 1360, height: 920 },
-    timezoneId: 'Asia/Taipei',
+    // Fixed UTC+08:00 offset for deterministic date-boundary fixtures.
+    timezoneId: 'Etc/GMT-8',
     colorScheme: 'light',
     trace: 'retain-on-failure',
     launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE } : {}

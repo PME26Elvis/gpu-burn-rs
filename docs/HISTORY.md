@@ -14,11 +14,11 @@ Completed, interrupted and failed sessions all retain the time they actually rec
 
 The dashboard defaults to **All time**. The browser converts the selected local calendar date at midnight to an explicit UTC instant. The server accepts only timezone-aware RFC3339 values; it does not assume the server's timezone matches the browser.
 
-For each record, the recorded interval is its start timestamp plus its saved monotonic elapsed duration. Only overlap with the chosen range is counted. A session from August 11 at 22:00 through August 12 at 02:00 contributes two hours to a range beginning August 12. The current session contributes its latest committed checkpoint.
+For each record, the recorded interval is its start timestamp plus its saved monotonic elapsed duration. Only overlap with the chosen range is counted. For example, a session from 22:00 to 02:00 contributes two hours to a range beginning at the intervening midnight. The current session contributes its latest committed checkpoint.
 
-A recovered session's `ended_at` is the recovery observation, which can be much later than the real stop. That field is never used to inflate its duration or date-range count. Old v1 records with no start timestamp fall back to their creation timestamp, matching the original dashboard.
+A recovered session's `ended_at` is the recovery observation, which can be much later than the real stop. That field is never used to inflate its duration or date-range count. Imported records without a start timestamp fall back to their creation timestamp.
 
-All-time session count includes zero-duration attempts. A filtered count includes only sessions with positive overlap. Wall-clock adjustments do not change the accumulated monotonic duration. Calendar placement is anchored to the original start timestamp, so if the Windows clock was wrong or was adjusted during a run, the calendar attribution is an estimate rather than a reconstructed historical clock timeline. Original v1 whole-second timestamps cannot gain subsecond precision during import.
+All-time session count includes zero-duration attempts. A filtered count includes only sessions with positive overlap. Wall-clock adjustments do not change the accumulated monotonic duration. Calendar placement is anchored to the original start timestamp, so if the Windows clock was wrong or was adjusted during a run, the calendar attribution is an estimate rather than a reconstructed historical clock timeline. Importing timestamps recorded with whole-second precision does not recover subsecond information.
 
 ## Text exports
 
@@ -28,15 +28,22 @@ All-time session count includes zero-duration attempts. A filtered count include
 
 Exports use a flushed temporary file and atomic replacement on Windows and Unix. Both exports come from one database snapshot. A crash between replacements can leave one text file older than the other; the next export regenerates both. If an external program holds an export open without allowing replacement, the application logs a warning and continues the session using the authoritative SQLite history. It retries the text exports at the next checkpoint, session shutdown, or dashboard startup. Close the external reader to allow replacement. Database checkpoint errors still fail the session; only derived text export failures are best effort. Dashboard downloads are generated in memory from SQLite and do not hold the persistent text files open.
 
-## Importing the old WSL dashboard
+## Importing compatible history
 
-Use the `import-history` command with the path to the old `sessions.sqlite3`. Stop the old session and dashboard first, and preserve the original directory as a backup. Copying only an active WAL database's main file can omit recent records; copy its existing WAL alongside it, or close the source cleanly before copying.
+The optional `import-history` command accepts a compatible external SQLite session-history database, not arbitrary SQLite files or native `gpu-burn-rs` databases. Close the source application and preserve a backup before importing. Copying only an active WAL database's main file can omit recent records; include its existing WAL or close the source cleanly before copying.
+
+```powershell
+.\gpu-burn-rs.exe import-history "C:\path\to\sessions.sqlite3"
+.\gpu-burn-rs.exe history
+```
+
+The supported source schema contains a `sessions` table with `id`, `created_at`, `started_at`, `ended_at`, `target`, `elapsed`, `status`, `exit_code`, and `detail` columns. Durations are in seconds, and timestamp values must use RFC3339 with an explicit timezone. The importer retains compatible session records without replacing the destination database.
 
 The importer never opens the original file through SQLite. It reads a stable copy of the main file and any WAL twice, rejects changes observed during that copy, and opens only a private temporary snapshot. It does not create or update the source database's SHM or WAL files. A live rollback journal, invalid schema, negative/non-finite duration, invalid timezone/timestamp, or file larger than 256 MiB is rejected. All rows are validated before the destination transaction commits.
 
 Imported IDs are namespaced. The original session ID and creation time define import identity, independent of source filename. Reimporting the same snapshot, including a renamed copy, is a no-op. If a previously imported session changes in the source, import fails transactionally rather than overwriting the earlier record or counting the same run twice. Import a final, stopped source snapshot to avoid that ambiguity.
 
-Records left in starting/running/stopping state by an old crash become interrupted and retain only their recorded elapsed time. The importer does not attempt to control old WSL processes. It refuses native application databases as legacy inputs and refuses its own destination. Existing destination records, including an active new session, remain intact; old imported records do not replace a newer session as the latest entry.
+Records left in starting/running/stopping state by an old crash become interrupted and retain only their recorded elapsed time. The importer does not control any process associated with the source database. It refuses native application databases as import sources, including its own destination. Existing destination records, including an active session, remain intact; imported records do not displace newer records in chronological ordering.
 
 ## Invariants for maintainers
 

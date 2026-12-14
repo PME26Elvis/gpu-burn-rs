@@ -3,7 +3,7 @@
 Native Windows CUDA stress testing, with a Rust CLI and a local **Sessions** dashboard.
 The compute contract follows [wilicc/gpu-burn at a fixed revision](https://github.com/wilicc/gpu-burn/tree/0d19c94dcb2e9b6858b7586a4c327674cd67113b), with explicit changes for process isolation, cancellation, error handling and durable history.
 
-The host application is Rust. NVIDIA cuBLAS performs the matrix multiplications; a small embedded CUDA C++ comparison kernel is compiled by NVRTC at runtime. This is an independent native engine, not a wrapper around a WSL executable.
+The host application is Rust. NVIDIA cuBLAS performs the matrix multiplications; a small embedded CUDA C++ comparison kernel is compiled by NVRTC at runtime. The engine runs natively and does not require a separate stress-test executable.
 
 ## Windows quick start
 
@@ -36,7 +36,7 @@ From the extracted folder:
 .\gpu-burn-rs.exe stop
 .\gpu-burn-rs.exe status
 .\gpu-burn-rs.exe history
-.\gpu-burn-rs.exe history --since "2026-08-12T00:00:00+08:00"
+.\gpu-burn-rs.exe history --since "2026-01-01T00:00:00Z"
 ```
 
 The dashboard starts with **Friendly** mode and a **60%** available-VRAM budget. CLI runs default to **Maximum** and **90%**, as close as practical to the upstream workload. Change dashboard startup settings explicitly if desired:
@@ -49,7 +49,7 @@ Mode selection affects the next session. There is one active session per data di
 
 ## Sessions interface
 
-- Neutral session terminology, progress, elapsed time and **total hours**; no GPU temperature/utilization panel.
+- Lightweight dashboard for session progress, elapsed time and **total hours**.
 - **5-hour / 12-hour** presets plus `start n` for a decimal number of hours, from one minute through 720 hours. The CLI/API permit shorter runs for diagnostics.
 - **All time** by default, or choose a local calendar date. A session spanning that date contributes only the overlapping interval.
 - Seven full visual themes, stored locally in the browser.
@@ -68,7 +68,7 @@ Each selected device gets a separate worker process and CUDA context. A worker a
 | Maximum | No deliberate duty-cycle sleeps; bounded submission chunks fill and verify the configured result allocation | Sustained high load and upstream-style testing |
 | Friendly | Smaller submission queue, startup ramp and duty-cycle pacing | Sharing a display GPU with the desktop |
 
-Friendly mode reduces avoidable queue pressure; it does not reserve GPU time in Windows or preempt a long-running kernel. Rust improves ownership and host-side error handling, but NVIDIA's driver, CUDA libraries, GPU execution and Windows scheduling remain outside Rust's memory-safety guarantees. Neither mode promises to eliminate desktop freezes, driver faults or unstable hardware. Do not interpret a successful build or a simulated test as an RTX 3090 stability test.
+Friendly mode reduces avoidable queue pressure; it does not reserve GPU time in Windows or preempt a long-running kernel. Rust improves ownership and host-side error handling, but NVIDIA's driver, CUDA libraries, GPU execution and Windows scheduling remain outside Rust's memory-safety guarantees. Neither mode promises to eliminate desktop freezes, driver faults or unstable hardware. A successful build or simulated test does not establish hardware stability.
 
 The test detects inconsistent repeated results; it is not an independent CPU reference proof for every output and cannot guarantee detection of every hardware fault. See [upstream parity and differences](docs/UPSTREAM_PARITY.md).
 
@@ -87,34 +87,13 @@ Default Windows records are in:
 
 Use `--data-dir PATH` on the relevant command or set `SESSIONS_DATA_DIR` to choose another directory. Keep that directory when updating the application. The SQLite database is authoritative; text and CSV are readable exports. Editing `total.txt` does not alter the counter.
 
-The counter measures elapsed **session wall time**, starting when the first worker is ready. Four recorded hours followed by five recorded hours adds **9 hours**, even if both sessions originally requested five. Multiple GPUs in the same session count the interval once. Friendly-mode pacing gaps and shutdown time are included; initialization and downtime after a crash are excluded.
+The counter measures elapsed **session wall time**, starting when the first worker is ready. The counter sums recorded elapsed durations, including interrupted sessions. Multiple GPUs in the same session count the interval once. Friendly-mode pacing gaps and shutdown time are included; initialization and downtime after a crash are excluded.
 
 Checkpoints are saved approximately once per second. A normal stop saves the final elapsed interval. Recovery after a terminated supervisor retains only the last durable checkpoint; it never invents the hours until the next launch. A completely frozen system cannot keep writing checkpoints. Interrupted and failed sessions retain their recorded durations and outcome.
 
 Closing the browser or stopping/restarting the dashboard server **does not stop the independently supervised session**. Reopen the dashboard or use `stop`. Windows Job Objects tie GPU workers to their supervisor: if the supervisor exits, its workers are terminated. Stop is cooperative first, then escalates after a bounded grace period. A kernel driver deadlock may still prevent normal OS process teardown; the application retains locking instead of starting overlapping work.
 
 [History details](docs/HISTORY.md) explain date boundaries, imports, checkpoint precision and export behavior.
-
-### Bring over the existing WSL dashboard history
-
-Stop the old session and old Python dashboard first. The original files are read only during import and remain in place. Do not overwrite the new database with the old database.
-
-In **WSL**, obtain the Windows-accessible path of the old database:
-
-```bash
-session_state="${SESSION_DASHBOARD_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/session-dashboard}"
-wslpath -w "$session_state/sessions.sqlite3"
-```
-
-In **Windows PowerShell**, from this application's folder, paste that returned path between quotes:
-
-```powershell
-.\gpu-burn-rs.exe import-history "\\wsl.localhost\Ubuntu\home\YOUR_USER\.local\state\session-dashboard\sessions.sqlite3"
-.\gpu-burn-rs.exe history
-.\gpu-burn-rs.exe dashboard
-```
-
-Use the actual distribution/user/path printed by `wslpath`. Reimporting the same completed source snapshot does not double-count it. Imported records keep their elapsed time; unfinished old records become interrupted. Native and old records coexist. A changed duplicate fails the import rather than silently rewriting existing history. The importer reads a private snapshot and does not let SQLite modify the original WSL file or its sidecars.
 
 ## CLI reference
 
@@ -136,7 +115,7 @@ Use the actual distribution/user/path printed by `wslpath`. Reimporting the same
 | `--matrix-size N` | Explicit diagnostic override; default 8192 |
 | `dashboard [--port 8765] [--no-open]` | Local HTML dashboard |
 | `stop`, `status`, `history [--since RFC3339] [--csv]` | Durable control, status and exports |
-| `import-history FILE` | Import old dashboard SQLite history without changing its source |
+| `import-history FILE` | Import compatible session-history SQLite records without changing the source |
 | `doctor` | Driver and device enumeration |
 | `doctor --compile-kernel --compute 86` | Compile embedded comparison PTX without executing it |
 
@@ -169,7 +148,7 @@ Use `.exe` for the Python test binary path on Windows. `--simulate` explicitly s
 
 GitHub Actions runs Linux/Windows Rust checks, real-process and localhost HTTP integration tests, Chromium tests under the actual CSP, and Windows release packaging. The Windows packaging job compiles the actual CUDA comparison kernel for compute 7.5, 8.6 and 9.0 with the pinned NVRTC DLLs, without a GPU. Linux tests additionally exercise the production CUDA FFI path against explicit test-only ABI fixtures, including injected errors.
 
-The optional manual hardware workflow requires a trusted Windows self-hosted runner labeled `nvidia-gpu` with a compatible CUDA runtime. It never runs automatically on public pull requests. Long-duration RTX 3090 correctness, throughput, thermals, actual cancellation latency and desktop responsiveness require physical-hardware testing. [Validation](docs/VALIDATION.md) separates those acceptance checks from software CI.
+The optional manual hardware workflow requires a trusted Windows self-hosted runner labeled `nvidia-gpu` with a compatible CUDA runtime. It never runs automatically on public pull requests. Long-duration compute correctness, throughput, thermals, cancellation latency and desktop responsiveness require physical-hardware testing. [Validation](docs/VALIDATION.md) separates those acceptance checks from software CI.
 
 ## Project structure
 

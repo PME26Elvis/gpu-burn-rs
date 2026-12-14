@@ -121,7 +121,7 @@ pub fn parse_since(value: &str) -> Result<DateTime<Utc>> {
     );
     DateTime::parse_from_rfc3339(value)
         .map(|x| x.with_timezone(&Utc))
-        .context("Invalid start date; include a timezone, for example 2026-08-11T16:00:00Z")
+        .context("Invalid start date; include a timezone, for example 2026-01-01T00:00:00Z")
 }
 
 fn validate_elapsed(elapsed: f64) -> Result<()> {
@@ -184,7 +184,7 @@ fn rows(conn: &Connection) -> Result<Vec<Session>> {
     Ok(records)
 }
 
-/// Mirrors the v2 counter: map saved monotonic elapsed time onto the UTC start
+/// Map saved monotonic elapsed time onto the UTC start
 /// instant. `ended_at` is deliberately unused; it may be the crash recovery date.
 pub fn scoped_totals(sessions: &[Session], since: Option<DateTime<Utc>>) -> Result<(f64, u64)> {
     let mut total = 0.0;
@@ -339,8 +339,8 @@ impl Store {
              CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
              INSERT OR IGNORE INTO app_meta(key,value) VALUES ('application','gpu-burn-rs');",
         )?;
-        // Compatible with an explicitly selected old v2 data directory; records
-        // are not rewritten. Normal migration uses the read-only importer instead.
+        // Add missing metadata columns without rewriting existing session records.
+        // Use the read-only importer for external history sources.
         let columns: Vec<String> = {
             let mut stmt = tx.prepare("PRAGMA table_info(sessions)")?;
             stmt.query_map([], |r| r.get(1))?
@@ -567,7 +567,7 @@ impl Store {
         )? as u64)
     }
 
-    /// Import v2 records without opening the original database through SQLite.
+    /// Import compatible session records without opening the source through SQLite.
     /// This prevents even creation/modification of source WAL/SHM sidecars.
     pub fn import_legacy(&self, source: impl AsRef<Path>) -> Result<ImportReport> {
         let source = source
@@ -603,7 +603,7 @@ impl Store {
             .unwrap_or_default();
         ensure!(
             app.as_deref() != Some("gpu-burn-rs"),
-            "This is a native gpu-burn-rs database, not a legacy WSL dashboard database"
+            "Native gpu-burn-rs databases are not supported as import sources"
         );
         let integrity: String = source_db.query_row("PRAGMA quick_check", [], |r| r.get(0))?;
         ensure!(
@@ -685,7 +685,7 @@ fn copy_stable_snapshot(source: &Path) -> Result<(TempDir, PathBuf)> {
     ensure!(
         read_optional(&journal)?
             .is_none_or(|bytes| bytes.is_empty() || bytes.iter().all(|byte| *byte == 0)),
-        "Legacy rollback journal exists. Cleanly close the old dashboard before importing"
+        "Source rollback journal exists. Close the source application before importing"
     );
     let first_db = read_capped(source)?;
     let first_wal = read_optional(&wal)?;
@@ -693,7 +693,7 @@ fn copy_stable_snapshot(source: &Path) -> Result<(TempDir, PathBuf)> {
     let second_wal = read_optional(&wal)?;
     ensure!(
         first_db == second_db && first_wal == second_wal,
-        "Legacy database is changing. Stop the old dashboard and session, then import again"
+        "Source database is changing. Stop source writers, then import again"
     );
     let temp = TempDir::new()?;
     let snapshot = temp.path().join("legacy.sqlite3");
@@ -727,7 +727,7 @@ fn normalized_date(value: &str) -> Result<String> {
 
 fn read_legacy(conn: &Connection) -> Result<Vec<LegacyRow>> {
     let mut stmt = conn.prepare("SELECT id,created_at,started_at,ended_at,target,elapsed,status,exit_code,detail FROM sessions ORDER BY rowid")
-        .context("Source is not a compatible v1/v2 dashboard database")?;
+        .context("Source does not contain a compatible session-history schema")?;
     let mut cursor = stmt.query([])?;
     let mut output = Vec::new();
     while let Some(row) = cursor.next()? {
@@ -755,8 +755,8 @@ fn read_legacy(conn: &Connection) -> Result<Vec<LegacyRow>> {
         let created_at = normalized_date(&created)?;
         let started_at = started.as_deref().map(normalized_date).transpose()?;
         let ended_at = ended.as_deref().map(normalized_date).transpose()?;
-        // Old v1 may not have recorded a start for very early failure. Its own
-        // scoped counter falls back to created_at; retain that behavior.
+        // Imported startup failures may not have a recorded start instant.
+        // Preserve the creation-time fallback for date-range accounting.
         let source_key = fingerprint(&[b"sessions-v1-v2", id.as_bytes(), created_at.as_bytes()]);
         let content_hash = fingerprint(&[
             id.as_bytes(),

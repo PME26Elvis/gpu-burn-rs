@@ -1,0 +1,33 @@
+name: Sync release notes
+on:
+  push:
+    branches: [main]
+    paths: ['docs/RELEASE_NOTES.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-notes-main
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Update notes of an existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          version="v$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["version"])')"
+          if gh release view "$version" --repo "$GITHUB_REPOSITORY" --json tagName >/dev/null 2>&1; then
+            gh release edit "$version" --repo "$GITHUB_REPOSITORY" --notes-file docs/RELEASE_NOTES.md
+            echo "Updated release notes for $version; assets and tag are unchanged."
+          else
+            echo "No published release for $version. The release workflow will use these notes when publishing."
+          fi

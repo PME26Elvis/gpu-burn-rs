@@ -79,7 +79,8 @@ executable:
 .\gpu-burn-rs.exe doctor --compile-kernel --compute 86
 ```
 
-It calls `engine::compile_embedded_kernel(8, 6)` to compile RTX 3090 PTX; it does
+It calls `engine::compile_embedded_kernel(8, 6)` to compile PTX targeting compute
+capability 8.6; it does
 not require a CUDA device. Actual NVRTC 12.8.93 compilation for compute_86 has
 also been validated on Linux. Compilation proves source and compiler
 compatibility, not correct GPU execution or hardware stability.
