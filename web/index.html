@@ -37,10 +37,13 @@
     </section>
     <section class="controls" aria-label="Session controls">
       <div class="mode-row"><label for="run-mode">Session mode</label><select id="run-mode" title="Friendly paces submissions; Maximum keeps the original intensive workload."><option value="friendly">Desktop friendly</option><option value="max">Maximum</option></select></div>
-      <div class="presets">
-        <button type="button" class="preset" id="start5" disabled><svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor"><path d="M6.5 3.8a.9.9 0 0 0-1.4.75v10.9a.9.9 0 0 0 1.4.75l8.3-5.45a.9.9 0 0 0 0-1.5Z"/></svg><span>5 hours</span></button>
-        <button type="button" class="preset" id="start12" disabled><svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor"><path d="M6.5 3.8a.9.9 0 0 0-1.4.75v10.9a.9.9 0 0 0 1.4.75l8.3-5.45a.9.9 0 0 0 0-1.5Z"/></svg><span>12 hours</span></button>
+      <div class="profile-head">
+        <h2 id="profile-label">Duration profiles</h2>
+        <button type="button" id="manage-profiles" class="profile-link" aria-haspopup="dialog">Edit profiles</button>
       </div>
+      <div class="presets" id="profiles" role="group" aria-labelledby="profile-label"></div>
+      <p id="profile-storage-notice" class="profile-note" role="status" hidden></p>
+      <template id="profile-button-template"><button type="button" class="preset" disabled><svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor"><path d="M6.5 3.8a.9.9 0 0 0-1.4.75v10.9a.9.9 0 0 0 1.4.75l8.3-5.45a.9.9 0 0 0 0-1.5Z"/></svg><span class="profile-caption"><span class="profile-name"></span><span class="profile-duration" hidden></span></span></button></template>
       <button type="button" class="stop" id="stop" disabled><span class="stop-icon" aria-hidden="true"></span>Stop session</button>
       <p class="notice" id="notice" role="status" aria-live="polite"></p>
     </section>
@@ -49,6 +52,27 @@
       <label class="appearance" for="theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M12 3.5a8.5 8.5 0 0 0 0 17" fill="currentColor"/></svg><select id="theme" aria-label="Appearance"><option value="studio">Studio · Auto</option><option value="porcelain">Porcelain</option><option value="obsidian">Obsidian</option><option value="editorial">Editorial</option><option value="glass">Glacier Glass</option><option value="blueprint">Blueprint</option><option value="atelier">Atelier</option></select><svg class="chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4.5 6 3.5 3.5L11.5 6"/></svg></label>
     </footer>
   </main>
+  <dialog id="profile-editor" class="profile-editor" aria-labelledby="profile-editor-title" aria-describedby="profile-editor-description">
+    <form id="profile-form" novalidate>
+      <div class="profile-dialog-head">
+        <div><p class="profile-kicker">SESSIONS / PREFERENCES</p><h2 id="profile-editor-title">Duration profiles</h2></div>
+        <button type="button" id="profile-close" class="profile-icon" aria-label="Close profile editor">×</button>
+      </div>
+      <p id="profile-editor-description">Create shortcuts for the session lengths you use most. Each profile uses the selected session mode.</p>
+      <div class="profile-list-head"><span>Saved shortcuts</span><span id="profile-count"></span></div>
+      <div id="profile-rows"></div>
+      <div class="profile-editor-tools">
+        <button type="button" id="profile-add" class="profile-secondary">+ Add profile</button>
+        <button type="button" id="profile-reset" class="profile-link">Restore defaults</button>
+      </div>
+      <p class="profile-note">1 minute to 720 hours per profile. Settings are saved in this browser.</p>
+      <p id="profile-error" class="profile-error" role="alert" hidden></p>
+      <div class="profile-dialog-foot">
+        <button type="button" id="profile-cancel" class="profile-secondary">Cancel</button>
+        <button type="submit" id="profile-save" class="profile-primary">Save profiles</button>
+      </div>
+    </form>
+  </dialog>
   <nav class="tool-dock" aria-label="Optional tools">
     <button id="neural-launcher" type="button" aria-expanded="false" aria-controls="neural-panel"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><path d="M4 5 10 3l6 5-3 8-8-2-1-9Zm0 0 9 11M10 3 5 14M16 8 5 14"/><circle cx="4" cy="5" r="1.4" fill="currentColor"/><circle cx="10" cy="3" r="1.4" fill="currentColor"/><circle cx="16" cy="8" r="1.4" fill="currentColor"/><circle cx="13" cy="16" r="1.4" fill="currentColor"/><circle cx="5" cy="14" r="1.4" fill="currentColor"/></svg>Neural Flow</button>
     <span aria-hidden="true"></span>

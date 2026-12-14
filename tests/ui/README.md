@@ -19,7 +19,8 @@ then intercepts only `/api/` requests with explicit fixtures. It verifies:
 
 - all-time decimal hours, local-midnight date conversion, equivalent RFC3339
   timestamps, and the selected-range download URL;
-- both presets and custom decimal-hour commands using the same authenticated API;
+- default and custom duration profiles and decimal-hour commands using the same authenticated API;
+- profile editing, validation, ordering, cancellation, reset, persistence, corrupt-storage recovery, and changes that do not affect active sessions;
 - duplicate prevention and error messages without false success responses;
 - seven theme variants, browser preference storage, and a 320px viewport;
 - keyboard and pointer window controls, a fixed raster canvas, animation pause on
@@ -42,6 +43,8 @@ records, not measured device work. Physical CUDA hardware validation is a separa
 stage.
 
 ## UI behavior
+
+Duration profiles store integer minutes in browser-local preferences, with a maximum of 12 shortcuts and bounds of one minute through 720 hours. An editor draft is applied only on Save; changing preferences does not alter an existing session.
 
 `start <hours>` accepts plain decimal numbers from one minute through 720 hours;
 it rounds the duration to the nearest second. Commands are intentionally parsed,

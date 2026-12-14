@@ -1,23 +1,21 @@
-# v0.1.0 — Native Sessions
+# v0.2.0 — Custom duration profiles
 
-Initial release of gpu-burn-rs, a native Windows CUDA stress-testing tool with a Rust CLI and an embedded local web dashboard.
+This release adds configurable session duration shortcuts to the native Sessions dashboard.
 
-## Features
+## What's new
 
-- Repeated FP32/FP64 matrix multiplication with result comparison, optional tensor math mode, GPU selection and configurable VRAM budgets.
-- Maximum and Friendly scheduling modes, bounded work queues, supervised worker processes, and cooperative cancellation with escalation.
-- Local Sessions dashboard with duration presets, custom commands, progress, and seven visual themes.
-- Persistent session history, cumulative hours, date-range filtering, crash recovery, and text/CSV exports.
-- Optional draggable and resizable Command and Neural Flow panels. Neural Flow is a decorative visualization.
+- Create, rename, edit, remove and reorder up to 12 duration profiles.
+- Set each duration from one minute to 720 hours using hours and minutes, with optional custom names.
+- The default profiles remain 5 hours and 12 hours. Restore defaults or cancel edits at any time.
+- Profiles persist in browser-local preferences; saving or resetting them never starts a workload or modifies a running session.
+- Existing CLI commands, scheduling modes, session history and data-directory layout are unchanged.
 
 ## Installation
 
-Download `gpu-burn-rs-windows-x64.zip` for the full package with CUDA runtime libraries. Extract the archive and launch `Sessions.cmd` to open the dashboard. A compatible installed NVIDIA Windows driver is required. The minimal archive requires a compatible local CUDA runtime.
+Download `gpu-burn-rs-windows-x64.zip` for the full package with CUDA runtime libraries. Extract the archive and launch `Sessions.cmd`. A compatible installed NVIDIA Windows driver is required. The minimal archive requires a compatible local CUDA runtime.
 
-The application is unsigned. The dashboard defaults to Friendly mode and 60% of available VRAM. Running the executable without arguments starts a 10-second CLI workload; `Sessions.cmd` opens the dashboard without starting work.
+Stop any active sessions and close the dashboard before updating the application. Preserve the existing data directory; session history is separate from the program files. The application is unsigned.
 
 ## Validation
 
-This release passed automated Windows and Linux software checks, process and HTTP integration tests, Chromium interface tests under strict CSP, and NVRTC compilation targeting compute capabilities 7.5, 8.6, and 9.0.
-
-Physical GPU execution, long-duration stability, thermal behavior, and desktop responsiveness require separate hardware validation. Friendly mode and process isolation do not guarantee recovery from driver or device faults. See the included validation and upstream parity documentation.
+The release workflow requires Windows and Linux software checks, process and HTTP integration tests, Chromium tests (including custom profiles), and NVRTC kernel compilation. Physical GPU execution, long-duration stability, thermals and desktop responsiveness require separate hardware validation.

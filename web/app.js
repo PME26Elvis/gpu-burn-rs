@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   const $ = id => document.getElementById(id);
-  const ids = ['status','status-label','total','count','scope','since','all-time','theme','total-download','session-label','percent','elapsed','target','progress','remaining','session-state','start5','start12','stop','notice','saved','run-mode'];
+  const ids = ['status','status-label','total','count','scope','since','all-time','theme','total-download','session-label','percent','elapsed','target','progress','remaining','session-state','stop','notice','saved','run-mode'];
   const ui = Object.fromEntries(ids.map(id => [id, $(id)]));
   const hourFormat = new Intl.NumberFormat('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
   const dateFormat = new Intl.DateTimeFormat('en-US', {month:'short', day:'numeric', year:'numeric'});
@@ -74,7 +74,7 @@
     ui.percent.textContent = `${session?.status === 'completed' ? 100 : Math.floor(ratio)}%`;
     ui.remaining.textContent = active ? (active.status === 'stopping' ? 'Finishing stop request…' : active.status === 'starting' ? 'Preparing session…' : `${hms(Math.max(0, Math.ceil(active.target-active.elapsed)))} remaining`) : last ? 'Session saved' : 'Ready when you are.';
     ui['session-state'].textContent = session ? names[session.status] || session.status : '';
-    ui.start5.disabled = ui.start12.disabled = busy || !online || !state?.available || !!active;
+    updateProfileButtons();
     ui.stop.disabled = busy || !online || !active || active.status === 'stopping';
     ui['run-mode'].disabled = busy || !!active;
     let message = pendingError;
@@ -130,8 +130,138 @@
     if (session.status==='stopping') throw new Error('A stop request is already in progress.');
     return action('/api/stop',{id:session.id});
   }
-  ui.start5.addEventListener('click', () => {void start(18000).catch(() => {});});
-  ui.start12.addEventListener('click', () => {void start(43200).catch(() => {});});
+  // Duration profiles are presentation preferences, independent of the session DB.
+  const PROFILE_KEY='sessions.profiles.v1', MAX_PROFILES=12, MAX_MINUTES=720*60;
+  const defaults=()=>[{id:'start5',name:'',minutes:300},{id:'start12',name:'',minutes:720}];
+  const cleanName=value=>typeof value==='string'&&value.length<=40&&!/[\u0000-\u001f\u007f]/.test(value);
+  function validProfiles(value) {
+    return Array.isArray(value)&&value.length>=1&&value.length<=MAX_PROFILES&&
+      value.every(p=>p&&typeof p==='object'&&typeof p.id==='string'&&/^(start5|start12|profile-[a-zA-Z0-9-]{1,64})$/.test(p.id)&&
+        cleanName(p.name)&&p.name===p.name.trim()&&Number.isInteger(p.minutes)&&p.minutes>=1&&p.minutes<=MAX_MINUTES)&&
+      new Set(value.map(p=>p.id)).size===value.length;
+  }
+  function readProfiles(raw) {
+    try {const parsed=JSON.parse(raw);if(validProfiles(parsed))return parsed.map(({id,name,minutes})=>({id,name,minutes}));}
+    catch {/* Recover from malformed or unavailable browser preferences. */}
+    return defaults();
+  }
+  let profiles=readProfiles(storage.get(PROFILE_KEY)), draft=[], profileConflict=false;
+  const editor=$('profile-editor'), rows=$('profile-rows'), editorError=$('profile-error');
+  const durationLabel=minutes=>{
+    const h=Math.floor(minutes/60),m=minutes%60;
+    if(!m)return h===1?'1 hour':h+' hours';
+    if(!h)return m===1?'1 minute':m+' minutes';
+    return h+' h '+m+' min';
+  };
+  function updateProfileButtons() {
+    const disabled=busy||!online||!state?.available||!!state?.session||commandBusy;
+    $('profiles').querySelectorAll('.preset').forEach(button=>{button.disabled=disabled;});
+  }
+  function drawProfiles() {
+    const fragment=document.createDocumentFragment();
+    for(const profile of profiles){
+      const button=$('profile-button-template').content.firstElementChild.cloneNode(true);
+      button.id=profile.id;button.dataset.profile=profile.id;
+      const duration=durationLabel(profile.minutes);
+      button.querySelector('.profile-name').textContent=profile.name||duration;
+      const detail=button.querySelector('.profile-duration');
+      detail.hidden=!profile.name;detail.textContent=duration;
+      button.setAttribute('aria-label','Start '+(profile.name?profile.name+' ('+duration+')':duration));
+      button.addEventListener('click',()=>{void start(profile.minutes*60).catch(()=>{});});
+      fragment.append(button);
+    }
+    $('profiles').replaceChildren(fragment);
+  }
+  function asDraft(list) {
+    return list.map(p=>({id:p.id,name:p.name,hours:String(Math.floor(p.minutes/60)),minutes:String(p.minutes%60)}));
+  }
+  function profileError(message='') {
+    editorError.textContent=message;editorError.hidden=!message;
+  }
+  function makeButton(text,label,action,disabled=false) {
+    const button=document.createElement('button');button.type='button';button.className='profile-icon';
+    button.textContent=text;button.setAttribute('aria-label',label);button.title=label;
+    button.dataset.action=action;button.disabled=disabled;return button;
+  }
+  function draftField(item,index,key,title,type) {
+    const label=document.createElement('label');label.className='profile-field';
+    const caption=document.createElement('span');caption.textContent=title;
+    const input=document.createElement('input');input.type=type;input.value=item[key];
+    input.dataset.field=key;input.setAttribute('aria-label','Profile '+(index+1)+' '+title.toLowerCase());
+    if(type==='number'){input.min='0';input.max=key==='hours'?'720':'59';input.step='1';input.inputMode='numeric';}
+    else {input.maxLength=40;input.placeholder='Auto';input.autocomplete='off';}
+    input.addEventListener('input',()=>{item[key]=input.value;if(!profileConflict)profileError();});
+    label.append(caption,input);return label;
+  }
+  function drawDraft(focusIndex,focusAction) {
+    const fragment=document.createDocumentFragment();
+    draft.forEach((item,index)=>{
+      const row=document.createElement('div');row.className='profile-row';row.dataset.profileIndex=String(index);
+      const heading=document.createElement('div');heading.className='profile-row-head';
+      const number=document.createElement('span');number.className='profile-row-number';number.textContent='Profile '+(index+1);
+      const buttons=document.createElement('div');buttons.className='profile-row-actions';
+      const up=makeButton('↑','Move profile '+(index+1)+' up','up',index===0);
+      const down=makeButton('↓','Move profile '+(index+1)+' down','down',index===draft.length-1);
+      const remove=makeButton('×','Remove profile '+(index+1),'remove',draft.length===1);
+      function move(to,action) {
+        [draft[index],draft[to]]=[draft[to],draft[index]];drawDraft(to,action);
+      }
+      up.addEventListener('click',()=>move(index-1,'up'));
+      down.addEventListener('click',()=>move(index+1,'down'));
+      remove.addEventListener('click',()=>{draft.splice(index,1);drawDraft(Math.min(index,draft.length-1),'name');});
+      buttons.append(up,down,remove);heading.append(number,buttons);
+      const fields=document.createElement('div');fields.className='profile-fields';
+      fields.append(draftField(item,index,'name','Name','text'),draftField(item,index,'hours','Hours','number'),draftField(item,index,'minutes','Minutes','number'));
+      row.append(heading,fields);fragment.append(row);
+    });
+    rows.replaceChildren(fragment);
+    $('profile-count').textContent=draft.length+' / '+MAX_PROFILES;
+    $('profile-add').disabled=draft.length>=MAX_PROFILES;
+    if(!profileConflict)profileError();
+    if(focusIndex!==undefined){
+      const row=rows.children[focusIndex],control=row?.querySelector('[data-action="'+focusAction+'"]')||row?.querySelector('[data-field="name"]');
+      if(control?.disabled)row.querySelector('[data-field="name"]').focus();else control?.focus();
+    }
+  }
+  function openProfiles() {
+    draft=asDraft(profiles);profileConflict=false;$('profile-save').disabled=false;profileError();drawDraft();
+    editor.showModal();rows.querySelector('[data-field="name"]')?.focus();
+  }
+  $('manage-profiles').addEventListener('click',openProfiles);
+  $('profile-close').addEventListener('click',()=>editor.close());
+  $('profile-cancel').addEventListener('click',()=>editor.close());
+  editor.addEventListener('close',()=>{draft=[];profileConflict=false;$('manage-profiles').focus({preventScroll:true});});
+  $('profile-add').addEventListener('click',()=>{
+    if(draft.length>=MAX_PROFILES)return;
+    draft.push({id:'profile-'+crypto.randomUUID(),name:'',hours:'1',minutes:'0'});drawDraft(draft.length-1,'name');
+  });
+  $('profile-reset').addEventListener('click',()=>{draft=asDraft(defaults());drawDraft(0,'name');});
+  $('profile-form').addEventListener('submit',e=>{
+    e.preventDefault();
+    if(profileConflict){profileError('Profiles changed in another tab. Close and reopen the editor before saving.');return;}
+    const next=[];
+    for(const [index,item] of draft.entries()){
+      const name=item.name.trim(),h=Number(item.hours),m=Number(item.minutes);
+      const fail=(message,key)=>{profileError('Profile '+(index+1)+': '+message);rows.children[index].querySelector('[data-field="'+key+'"]').focus();};
+      if(!cleanName(name)){fail('Use a name of up to 40 characters without control characters.','name');return;}
+      if(!/^\d+$/.test(item.hours)||!Number.isInteger(h)||h<0||h>720){fail('Hours must be a whole number from 0 to 720.','hours');return;}
+      if(!/^\d+$/.test(item.minutes)||!Number.isInteger(m)||m<0||m>59){fail('Minutes must be a whole number from 0 to 59.','minutes');return;}
+      const minutes=h*60+m;
+      if(minutes<1||minutes>MAX_MINUTES){fail('Choose a duration from 1 minute to 720 hours.','hours');return;}
+      next.push({id:item.id,name,minutes});
+    }
+    if(!validProfiles(next)){profileError('The profile list is invalid. Restore defaults or reopen the editor.');return;}
+    const notice=$('profile-storage-notice');
+    try {localStorage.setItem(PROFILE_KEY,JSON.stringify(next));notice.hidden=true;notice.textContent='';}
+    catch {notice.textContent='Profiles applied for this page only. Browser storage is unavailable.';notice.hidden=false;}
+    profiles=next;drawProfiles();render();editor.close();
+  });
+  window.addEventListener('storage',e=>{
+    if(e.key!==PROFILE_KEY&&e.key!==null)return;
+    profiles=readProfiles(e.key===null?null:e.newValue);drawProfiles();render();
+    if(editor.open){profileConflict=true;$('profile-save').disabled=true;profileError('Profiles changed in another tab. Close and reopen the editor before saving.');}
+  });
+  drawProfiles();
   ui.stop.addEventListener('click', () => {void stop().catch(() => {});});
 
   // Floating surfaces are non-modal: the dashboard remains usable beside them.
@@ -190,7 +320,7 @@
     return {open};
   }
   document.addEventListener('keydown',e=>{
-    if(e.key!=='Escape')return;
+    if(e.key!=='Escape'||editor.open)return;
     const open=panels.filter(x=>!x.panel.hidden).sort((a,b)=>Number(b.panel.style.zIndex)-Number(a.panel.style.zIndex));
     if(open.length){e.preventDefault();open[0].open(false);}
   });

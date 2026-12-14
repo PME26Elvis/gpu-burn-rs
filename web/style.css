@@ -76,3 +76,44 @@ body{padding-bottom:90px}.mode-row{display:flex;align-items:center;justify-conte
 @media(max-width:520px){body{padding-bottom:85px}.floating-panel{padding:15px;gap:10px;border-radius:17px}.floating-panel .floating-head h2{font-size:24px}.eyebrow{font-size:8px;letter-spacing:.85px}.floating-head{min-height:40px}.tool-dock{bottom:12px;left:12px}.tool-dock button{font-size:11px;padding:7px 9px}.visual-kind{letter-spacing:.3px}.visual-foot{font-size:8px;letter-spacing:.35px}.command-foot{font-size:8px}.floating-actions{gap:4px}.floating-panel .icon-button{width:26px;height:27px}.command-panel{height:min(490px,calc(100vh - 90px))}.command-message{font-size:11px}.command-composer input{font-size:12px;padding:10px}}
 
 .simulation-label{font-size:11px;line-height:1.4;color:var(--muted);padding:8px 10px;border:1px dashed var(--line);border-radius:6px;margin:18px 0 -14px;text-align:center}
+
+/* Duration profiles: theme-aware shortcuts and a keyboard-accessible editor. */
+.profile-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 9px;color:var(--muted)}
+.profile-head h2{font:600 12px/1.4 "Segoe UI",system-ui,sans-serif;color:var(--muted)}
+.profile-link{background:transparent;border:0;color:var(--muted);font-size:12px;font-weight:600;padding:5px 3px;white-space:nowrap}
+.profile-link:hover{color:var(--text);text-decoration:underline;text-underline-offset:3px}
+.presets{grid-template-columns:repeat(2,minmax(0,1fr))}
+.preset{min-width:0}
+.profile-caption{display:flex;flex-direction:column;gap:3px;min-width:0;text-align:left;line-height:1.25;overflow-wrap:anywhere}
+.profile-name{display:block}
+.profile-duration{font-size:11px;opacity:.85;font-weight:450}
+.profile-duration[hidden],.profile-note[hidden],.profile-error[hidden]{display:none}
+.profile-note{font-size:12px;line-height:1.5;color:var(--muted);margin:10px 0 0}
+.profile-editor{width:min(540px,calc(100% - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:24px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:min(var(--button-radius),18px);background:var(--panel);color:var(--text);box-shadow:0 24px 80px #0005}
+[data-theme="glass"] .profile-editor{background:#f8fbff}
+.profile-editor::backdrop{background:#0b141b70}
+.profile-editor form{margin:0;min-width:0}
+.profile-dialog-head,.profile-list-head,.profile-row-head,.profile-editor-tools,.profile-dialog-foot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.profile-kicker{font:10px/1.4 Consolas,monospace;letter-spacing:.1em;color:var(--muted);margin:0 0 5px}
+.profile-dialog-head h2{font:600 23px/1.2 "Segoe UI",system-ui,sans-serif;letter-spacing:-.6px}
+#profile-editor-description{font-size:13px;line-height:1.5;color:var(--muted);margin:12px 0 20px}
+.profile-list-head{font-size:11px;letter-spacing:.04em;color:var(--muted);margin:0 0 8px}
+#profile-rows{display:grid;gap:9px}
+.profile-row{border:1px solid var(--line);border-radius:var(--button-radius);padding:12px;min-width:0}
+.profile-row-head{margin-bottom:9px}
+.profile-row-number{font-size:12px;font-weight:600;color:var(--muted)}
+.profile-row-actions{display:flex;gap:5px}
+.profile-icon,.profile-secondary,.profile-primary{border:1px solid var(--line);border-radius:var(--button-radius);background:transparent;color:var(--text);font-size:12px;font-weight:600;min-height:35px;padding:7px 12px}
+.profile-icon{padding:0;display:grid;place-items:center;width:32px;min-height:32px;font-size:16px;line-height:1}
+.profile-icon:hover:not(:disabled),.profile-secondary:hover:not(:disabled){background:var(--soft)}
+.profile-icon:disabled,.profile-secondary:disabled,.profile-primary:disabled{opacity:.4;cursor:default}
+.profile-row-actions button[data-action="remove"]{color:var(--danger)}
+.profile-fields{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.7fr) minmax(0,.7fr);gap:8px}
+.profile-field{min-width:0;display:grid;gap:5px;font-size:11px;color:var(--muted)}
+.profile-field input{width:100%;min-width:0;border:1px solid var(--line);border-radius:var(--button-radius);background:var(--bg);color:var(--text);padding:8px 9px;min-height:38px;font-size:13px}
+.profile-editor-tools{margin-top:12px;flex-wrap:wrap}
+.profile-dialog-foot{justify-content:flex-end;margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}
+.profile-primary{background:var(--button);color:var(--button-text);border-color:var(--button-border)}
+.profile-primary:hover:not(:disabled){opacity:.87}
+.profile-error{font-size:12px;color:var(--danger);line-height:1.5;margin:10px 0 0}
+@media(max-width:450px){.profile-editor{padding:16px}.profile-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-field:first-child{grid-column:1/-1}.profile-row{padding:10px}.preset{padding:9px;gap:6px}[data-theme="atelier"] .preset{padding-left:10px}[data-theme="atelier"] .preset svg{margin-right:0}}

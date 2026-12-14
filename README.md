@@ -10,7 +10,7 @@ The host application is Rust. NVIDIA cuBLAS performs the matrix multiplications;
 1. Download **`gpu-burn-rs-windows-x64.zip`** from [Releases](https://github.com/PME26Elvis/gpu-burn-rs/releases/latest).
 2. Extract the entire archive to a permanent folder. Keep `runtime`, the executable and `Sessions.cmd` together.
 3. Double-click **`Sessions.cmd`**. It opens `http://127.0.0.1:8765/`.
-4. Choose **5 hours**, **12 hours**, or open **Command** and enter `start 24`.
+4. Choose a duration profile (defaults: **5 hours** and **12 hours**), edit the profiles, or open **Command** and enter `start 24`.
 5. Use **Stop** or enter `stop` to end the current session and retain its elapsed time.
 
 The full package needs a compatible NVIDIA GPU and an installed Windows driver supporting the bundled CUDA 12.8 runtime. It does not need WSL, Docker, Python, Node.js, a Rust compiler or a separately installed CUDA Toolkit. The smaller `-minimal.zip` omits NVIDIA DLLs and needs a compatible local CUDA runtime. See [runtime deployment](docs/CUDA_RUNTIME.md).
@@ -50,12 +50,15 @@ Mode selection affects the next session. There is one active session per data di
 ## Sessions interface
 
 - Lightweight dashboard for session progress, elapsed time and **total hours**.
-- **5-hour / 12-hour** presets plus `start n` for a decimal number of hours, from one minute through 720 hours. The CLI/API permit shorter runs for diagnostics.
+- **Custom duration profiles**, with 5-hour and 12-hour defaults, optional names, and editable hours/minutes. Add, remove, reorder or restore defaults from **Edit profiles**.
+- Custom `start n` commands accept decimal hours, from one minute through 720 hours. The CLI/API permit shorter runs for diagnostics.
 - **All time** by default, or choose a local calendar date. A session spanning that date contributes only the overlapping interval.
 - Seven full visual themes, stored locally in the browser.
 - Optional **Command** pane with `start n`, `stop`, `status`, `help`, `clear` and command history.
 - Optional **Neural Flow** animation. Both panes can be dragged, resized, reset, closed with Escape and operated with a keyboard.
 - Strict Content Security Policy, external local CSS/JS, no CDN, telemetry, remote chat service or network model.
+
+Profiles support 1–12 shortcuts, each from one minute to 720 hours. Profile preferences are stored in the current browser and dashboard origin (host and port), like other UI preferences. Saving or resetting profiles does not start a workload or change the duration of an active session; the selected Session mode applies when a profile is launched. Clearing browser site data restores defaults. Existing session history is independent of these preferences.
 
 Neural Flow is explicitly decorative. Its Canvas 2D animation has a low frame-rate budget and pauses when hidden or closed. JavaScript computation runs on the CPU, but a browser may still use the GPU for Canvas rendering or compositing; the application cannot guarantee exclusively CPU rendering from page JavaScript. Keep the pane closed if minimum display overhead is the priority.
 
