@@ -1,0 +1,42 @@
+name: Manual NVIDIA hardware acceptance
+on:
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: 'Supervised test duration (seconds, default 60)'
+        required: true
+        default: '60'
+      memory:
+        description: 'VRAM budget'
+        default: '50%'
+      mode:
+        type: choice
+        options: [friendly, max]
+        default: friendly
+permissions:
+  contents: read
+jobs:
+  hardware:
+    # Explicitly opt in with a trusted Windows runner carrying these labels.
+    # This workflow never runs automatically on public PRs or forks.
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Windows, X64, nvidia-gpu]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --release --locked
+      - name: Driver diagnostics
+        run: ./target/release/gpu-burn-rs.exe doctor
+      - name: Hardware workload
+        env:
+          TEST_SECONDS: ${{ inputs.seconds }}
+          TEST_MEMORY: ${{ inputs.memory }}
+          TEST_MODE: ${{ inputs.mode }}
+        run: |
+          if ([int]$env:TEST_SECONDS -lt 1 -or [int]$env:TEST_SECONDS -gt 900) { throw 'Use a duration from 1 to 900 seconds in CI.' }
+          ./target/release/gpu-burn-rs.exe run $env:TEST_SECONDS -m $env:TEST_MEMORY --mode $env:TEST_MODE --data-dir "$env:RUNNER_TEMP/hardware-session"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hardware-acceptance-log
+          path: ${{ runner.temp }}/hardware-session/logs

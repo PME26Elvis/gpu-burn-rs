@@ -1,0 +1,24 @@
+import { test, expect } from '@playwright/test';
+test('real Rust API controls a detached simulated session and durable history',async({page})=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',msg=>{if(msg.type()==='error'&&/Content Security Policy|Refused to/.test(msg.text()))errors.push(msg.text());});
+  await page.goto('/');
+  await expect(page.locator('#simulation-label')).toBeVisible();
+  await expect(page.locator('#status-label')).toHaveText('Ready');
+  await page.locator('#command-launcher').click();
+  await page.locator('#command-input').fill('start 0.02');await page.locator('#command-input').press('Enter');
+  await expect(page.locator('#target')).toHaveText('00:01:12');
+  await expect(page.locator('#status-label')).toHaveText('In progress',{timeout:15000});
+  await page.reload();await expect(page.locator('#stop')).toBeEnabled();
+  await page.locator('#stop').click();await expect(page.locator('#status-label')).toHaveText('Ready',{timeout:15000});
+  await expect(page.locator('#session-state')).toHaveText('Stopped');
+  await page.locator('#command-launcher').click();
+  await page.locator('#command-input').fill('status');await page.locator('#command-input').press('Enter');
+  await expect(page.locator('#command-log')).toContainText('IDLE');
+  await page.keyboard.press('Escape');
+  const total=await page.request.get('/total.txt');expect(total.ok()).toBe(true);expect(await total.text()).toContain('Total hours:');
+  const csv=await page.request.get('/history.csv');expect(csv.ok()).toBe(true);expect(await csv.text()).toContain('interrupted');
+  await page.locator('#neural-launcher').click();await expect(page.locator('#neural-state')).toHaveText('12 FPS target');
+  await page.locator('#neural-panel .close-window').click();
+  expect(errors).toEqual([]);
+});

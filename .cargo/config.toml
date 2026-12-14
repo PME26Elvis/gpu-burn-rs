@@ -1,0 +1,3 @@
+[target.x86_64-pc-windows-msvc]
+# The downloadable application should not require a separate VC++ runtime install.
+rustflags = ["-C", "target-feature=+crt-static"]

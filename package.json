@@ -1,0 +1,13 @@
+{
+  "name": "gpu-burn-rs-ui-tests",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Development-only browser tests. The shipped dashboard has no npm dependencies.",
+  "scripts": {
+    "test:ui": "playwright test",
+    "test:ui:integration": "playwright test --config=playwright.integration.config.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
+  }
+}

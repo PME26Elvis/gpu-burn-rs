@@ -1,0 +1,126 @@
+name: Build, test and package
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  rust:
+    name: Rust / ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: rust-${{ runner.os }}-${{ hashFiles('Cargo.lock','rust-toolchain.toml') }}
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked --all-targets
+      - run: cargo build --locked
+      - name: Real HTTP and process lifecycle tests (no GPU)
+        shell: bash
+        run: python tests/api_integration.py --exe "target/debug/gpu-burn-rs${{ runner.os == 'Windows' && '.exe' || '' }}"
+  browser:
+    name: Browser / real CSP and Rust API
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: browser-${{ runner.os }}-${{ hashFiles('Cargo.lock','rust-toolchain.toml') }}
+      - run: cargo build --locked
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:ui
+      - run: npm run test:ui:integration
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-test-results
+          path: |
+            playwright-report
+            test-results
+  windows-package:
+    name: Windows native package / NVRTC compile
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: rust-${{ runner.os }}-${{ hashFiles('Cargo.lock','rust-toolchain.toml') }}
+      - run: cargo build --release --locked
+      - uses: actions/cache@v4
+        with:
+          path: .cache/cuda-redist
+          key: cuda-windows-${{ hashFiles('scripts/cuda-redist-windows.json') }}
+      - name: Package full CUDA runtime and license notices
+        run: python scripts/package_release.py --binary target/release/gpu-burn-rs.exe --bundle-cuda
+      - name: Compile actual embedded CUDA kernels without a GPU
+        run: |
+          $env:GPU_BURN_CUDA_DIR = (Resolve-Path 'dist/gpu-burn-rs-windows-x64/runtime/cuda').Path
+          ./target/release/gpu-burn-rs.exe doctor --compile-kernel --compute 75
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./target/release/gpu-burn-rs.exe doctor --compile-kernel --compute 86
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./target/release/gpu-burn-rs.exe doctor --compile-kernel --compute 90
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-native-release
+          path: |
+            dist/*.zip
+            dist/SHA256SUMS.txt
+          compression-level: 0
+  publish:
+    name: Publish verified release
+    needs: [rust, browser, windows-package]
+    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.event.head_commit.message, 'release: v'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-native-release
+          path: release-assets
+      - name: Publish versioned release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="v$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["version"])')"
+          if gh release view "$version" >/dev/null 2>&1; then
+            echo "Release $version already exists; leaving its assets unchanged."
+          else
+            gh release create "$version" release-assets/* --target "$GITHUB_SHA" --title "$version — Native Sessions" --notes-file docs/RELEASE_NOTES.md
+          fi

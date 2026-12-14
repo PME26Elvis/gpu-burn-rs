@@ -1,0 +1,25 @@
+{
+  "cuda_release": "12.8.1",
+  "source_manifest": "https://developer.download.nvidia.com/compute/cuda/redist/redistrib_12.8.1.json",
+  "base_url": "https://developer.download.nvidia.com/compute/cuda/redist/",
+  "packages": {
+    "cuda_cudart": {
+      "version": "12.8.90",
+      "relative_path": "cuda_cudart/windows-x86_64/cuda_cudart-windows-x86_64-12.8.90-archive.zip",
+      "sha256": "4a39058fd8519444a81cfc7ae055d136f48d1a31ffa41ae255b35b2edd61e13b",
+      "size": "3037735"
+    },
+    "libcublas": {
+      "version": "12.8.4.1",
+      "relative_path": "libcublas/windows-x86_64/libcublas-windows-x86_64-12.8.4.1-archive.zip",
+      "sha256": "57a470112cec7e112c95253dde8b3c7184d795dbd92b0bde77a4cb7f8c94c8aa",
+      "size": "563660944"
+    },
+    "cuda_nvrtc": {
+      "version": "12.8.93",
+      "relative_path": "cuda_nvrtc/windows-x86_64/cuda_nvrtc-windows-x86_64-12.8.93-archive.zip",
+      "sha256": "a63302a077f0248a743a1a7caa7dbd80d0fac56c6cfa9c41fa05fac9b7e5eda5",
+      "size": "305588898"
+    }
+  }
+}
