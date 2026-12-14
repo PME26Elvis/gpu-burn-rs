@@ -712,3 +712,111 @@ pub fn probe(parent: u32) -> Result<()> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn late_ready_and_finished_events_are_preserved() {
+        let directory = tempfile::tempdir().unwrap();
+        let store = Store::open(directory.path()).unwrap();
+        let session = store.create(10, "simulation").unwrap();
+        // The Rust test harness exits without CUDA when asked to list tests.
+        let mut child = ManagedChild(
+            Command::new(std::env::current_exe().unwrap())
+                .arg("--list")
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+                .unwrap(),
+        );
+        let exit = child.0.wait().unwrap();
+        let mut worker = Worker {
+            child,
+            device: 0,
+            last_progress: Instant::now(),
+            ready: false,
+            report: None,
+            exit: Some(exit),
+        };
+        let mut clock = None;
+        let mut fault = None;
+        for event in [
+            json!({"type":"ready"}),
+            json!({"type":"finished","report":{"elapsed_seconds":1.25,"errors":0}}),
+        ] {
+            handle_worker_event(
+                &mut worker,
+                &event,
+                EventPhase::AfterExit {
+                    user_stopped: false,
+                },
+                &store,
+                &session.id,
+                &mut clock,
+                &mut fault,
+            )
+            .unwrap();
+        }
+        assert!(worker.ready);
+        assert_eq!(worker.report.as_ref().unwrap()["elapsed_seconds"], 1.25);
+        assert!(
+            clock.is_none(),
+            "Final drain must defer to report backdating"
+        );
+        assert!(fault.is_none());
+
+        // The shared handler also preserves a Stop that precedes a live Ready.
+        store.request_stop(&session.id).unwrap();
+        handle_worker_event(
+            &mut worker,
+            &json!({"type":"ready"}),
+            EventPhase::Live,
+            &store,
+            &session.id,
+            &mut clock,
+            &mut fault,
+        )
+        .unwrap();
+        assert!(clock.is_none());
+        assert!(
+            store
+                .get(&session.id)
+                .unwrap()
+                .unwrap()
+                .started_at
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn report_runtime_is_nonnegative_and_capped_to_launch_window() {
+        let reports = [
+            json!({"elapsed_seconds":-4}),
+            json!({"elapsed_seconds":null}),
+            json!({"elapsed_seconds":"bad"}),
+            json!({"elapsed_seconds":1.25}),
+            json!({"elapsed_seconds":2.75}),
+        ];
+        assert_eq!(
+            bounded_report_elapsed(reports.iter(), Duration::from_secs(10)),
+            Duration::from_millis(2750)
+        );
+        assert_eq!(
+            bounded_report_elapsed(reports.iter(), Duration::from_secs(2)),
+            Duration::from_secs(2)
+        );
+        assert_eq!(
+            bounded_report_elapsed(
+                [json!({"elapsed_seconds":1e300})].iter(),
+                Duration::from_secs(2)
+            ),
+            Duration::from_secs(2)
+        );
+        assert_eq!(
+            bounded_report_elapsed(reports[..3].iter(), Duration::from_secs(10)),
+            Duration::ZERO
+        );
+    }
+}
