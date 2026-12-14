@@ -28,7 +28,9 @@ def package_licenses(stage):
 
 def archive(stage,name):
     output=ROOT/'dist'/name
-    with zipfile.ZipFile(output,'w',zipfile.ZIP_DEFLATED,compresslevel=6) as zipped:
+    # Cargo package license files can carry reproducible epoch timestamps.
+    # ZIP's DOS timestamp range starts in 1980; clamp metadata, preserve bytes.
+    with zipfile.ZipFile(output,'w',zipfile.ZIP_DEFLATED,compresslevel=6,strict_timestamps=False) as zipped:
         for path in sorted(stage.rglob('*')):
             if path.is_file(): zipped.write(path,Path(stage.name)/path.relative_to(stage))
     return output

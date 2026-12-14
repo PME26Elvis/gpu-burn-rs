@@ -65,6 +65,9 @@ fn interrupted_four_hours_and_completed_five_hours_equal_nine() {
     let records: Vec<_> = csv.records().map(Result::unwrap).collect();
     assert_eq!(&records[0][elapsed_hours], "4.000000");
     assert_eq!(&records[1][elapsed_hours], "5.000000");
+    // The CSV reader owns an open destination handle. Windows may reject
+    // MoveFileEx replacement until that handle closes, even after EOF.
+    drop(csv);
     // Atomic replacement works when the exports already exist (also on Windows).
     store.export().unwrap();
     assert!(

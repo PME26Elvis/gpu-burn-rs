@@ -393,7 +393,7 @@ pub fn entry() -> Result<()> {
             let manager = manager_for(&args.data)?;
             let _lock = FileLock::exclusive(&manager.data_dir.join("control.lock"))?;
             let result = manager.store.import_legacy(&args.source)?;
-            manager.store.export()?;
+            manager.store.refresh_exports();
             println!("{}", serde_json::to_string_pretty(&result)?);
             Ok(())
         }

@@ -26,7 +26,7 @@ All-time session count includes zero-duration attempts. A filtered count include
 - `history.csv`: full history, including source-compatible seconds and HH:MM:SS columns plus `target_hours`, `elapsed_hours`, and `mode`. These are precise records, whereas the UI rounds total hours to two decimal places.
 - `sessions.sqlite3`, and any `-wal`/`-shm` files: SQLite's authoritative state. Do not delete a sidecar while the application runs.
 
-Exports use a flushed temporary file and atomic replacement on Windows and Unix. Both exports come from one database snapshot. A crash between replacements can leave one text file older than the other; the next export regenerates both. If an external program holds an export open without allowing replacement, export can fail even though the database checkpoint remains valid.
+Exports use a flushed temporary file and atomic replacement on Windows and Unix. Both exports come from one database snapshot. A crash between replacements can leave one text file older than the other; the next export regenerates both. If an external program holds an export open without allowing replacement, the application logs a warning and continues the session using the authoritative SQLite history. It retries the text exports at the next checkpoint, session shutdown, or dashboard startup. Close the external reader to allow replacement. Database checkpoint errors still fail the session; only derived text export failures are best effort. Dashboard downloads are generated in memory from SQLite and do not hold the persistent text files open.
 
 ## Importing the old WSL dashboard
 

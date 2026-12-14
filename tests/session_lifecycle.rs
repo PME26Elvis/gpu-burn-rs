@@ -172,6 +172,36 @@ fn completed_and_interrupted_processes_share_actual_counter() {
 }
 
 #[test]
+fn blocked_text_export_does_not_abort_session_or_lose_history() {
+    let fixture = Fixture::new();
+    let csv_path = fixture.manager.data_dir.join("history.csv");
+    // A directory deterministically blocks replacement on Windows and Unix.
+    std::fs::create_dir(&csv_path).unwrap();
+    let session = fixture.manager.start(2, None).unwrap();
+    let done = fixture.ended(&session.id);
+    assert_eq!(done.status, SessionStatus::Completed);
+    assert!(done.elapsed >= 1.5);
+    let snapshot = fixture.manager.store.snapshot(None).unwrap();
+    assert_eq!(snapshot.count, 1);
+    assert_eq!(snapshot.total, done.elapsed);
+    fixture.wait_unlock();
+    let log = std::fs::read_to_string(
+        fixture
+            .manager
+            .data_dir
+            .join("logs")
+            .join(format!("{}.supervisor.log", session.id)),
+    )
+    .unwrap();
+    assert!(log.contains("could not refresh text exports"));
+    std::fs::remove_dir(&csv_path).unwrap();
+    fixture.manager.store.refresh_exports();
+    let csv = std::fs::read_to_string(csv_path).unwrap();
+    assert!(csv.contains(&session.id));
+    assert!(csv.contains("completed"));
+}
+
+#[test]
 fn concurrent_start_and_stale_stop_cannot_overlap_sessions() {
     let fixture = Fixture::new();
     let barrier = Arc::new(std::sync::Barrier::new(2));

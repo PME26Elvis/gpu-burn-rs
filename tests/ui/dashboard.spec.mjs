@@ -78,7 +78,7 @@ test('all seven themes persist and have no horizontal overflow at 320px',async({
   const {errors}=await fixture(page);
   for(const theme of themes){
     await page.locator('#theme').selectOption(theme);await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
-    await page.locator('h1').click();await page.screenshot({path:testInfo.outputPath(`theme-${theme}.png`),fullPage:true});
+    await page.locator('h1').click();await page.screenshot({path:testInfo.outputPath(`theme-${theme}.png`),fullPage:true,animations:'disabled'});
   }
   await page.reload();await expect(page.locator('#theme')).toHaveValue('atelier');
   await page.setViewportSize({width:320,height:720});
@@ -96,7 +96,7 @@ test('tool windows drag, resize, reset and close without starting any session',a
   const {writes,errors}=await fixture(page);
   await expect(page.locator('#neural-panel')).toBeHidden();await page.locator('#neural-launcher').click();
   await expect(page.locator('#neural-state')).toHaveText('12 FPS target');
-  await page.locator('#command-launcher').click();await page.screenshot({path:testInfo.outputPath('optional-tools.png'),fullPage:true});
+  await page.locator('#command-launcher').click();await page.screenshot({path:testInfo.outputPath('optional-tools.png'),fullPage:true,animations:'disabled'});
   await page.locator('#command-panel .close-window').click();
   const panel=page.locator('#neural-panel'),start=await panel.boundingBox(),head=await page.locator('#neural-drag').boundingBox();
   await page.mouse.move(head.x+100,head.y+20);await page.mouse.down();await page.mouse.move(head.x+240,head.y-40,{steps:8});await page.mouse.up();

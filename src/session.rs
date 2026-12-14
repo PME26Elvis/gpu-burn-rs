@@ -302,7 +302,7 @@ pub fn supervise(data_dir: &Path, spec_path: &Path) -> Result<()> {
             &format!("Supervisor error: {error:#}"),
         )?;
     }
-    store.export()?;
+    store.refresh_exports();
     result
 }
 
@@ -495,7 +495,7 @@ fn supervise_inner(
         if last_checkpoint.elapsed() >= Duration::from_secs(1) {
             last_snapshot = clock.map_or(0., |start| start.elapsed().as_secs_f64());
             store.checkpoint(&spec.session_id, last_snapshot)?;
-            store.export()?;
+            store.refresh_exports();
             last_checkpoint = Instant::now();
         }
         if workers.iter().all(|w| w.exit.is_some()) {

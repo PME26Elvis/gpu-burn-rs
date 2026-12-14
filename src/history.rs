@@ -543,6 +543,17 @@ impl Store {
         Ok(())
     }
 
+    /// Refresh derived text files without treating a blocked destination as a
+    /// session failure. Callers must still propagate database checkpoint errors.
+    /// A later checkpoint, shutdown, or dashboard startup retries the exports.
+    pub fn refresh_exports(&self) {
+        if let Err(error) = self.export() {
+            eprintln!(
+                "Warning: could not refresh text exports (SQLite remains authoritative): {error:#}"
+            );
+        }
+    }
+
     /// Caller must first prove the supervisor is no longer alive by acquiring its
     /// exclusive OS lock. Never call this simply because the HTTP server restarted.
     pub fn recover_active(&self, detail: &str) -> Result<u64> {

@@ -273,7 +273,7 @@ pub async fn serve(manager: Manager, port: u16, open: bool) -> Result<()> {
         anyhow::bail!("A dashboard service is already running for this data directory");
     };
     manager.recover()?;
-    manager.store.export()?;
+    manager.store.refresh_exports();
     let listener = tokio::net::TcpListener::bind(SocketAddr::from(([127, 0, 0, 1], port)))
         .await
         .context("Could not bind localhost; choose another --port")?;
