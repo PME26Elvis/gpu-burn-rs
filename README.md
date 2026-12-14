@@ -182,14 +182,6 @@ The optional manual hardware workflow requires a trusted Windows self-hosted run
 | `tests/` | Numeric/configuration, history, real-process, HTTP, ABI and browser tests |
 | `scripts/`, `.github/workflows/` | Pinned CUDA redistribution, Windows packages and CI |
 
-## 繁體中文操作重點
-
-下載完整版 ZIP，解壓後點 **Sessions.cmd**，就能在 Windows 原生啟動。介面保留 **5 / 12 小時**按鈕；Command 視窗輸入 `start 24` 是 24 小時，`start 0.5` 是半小時，`stop` 會中止並保存已累積時間。數字顯示為 **hours**，可選日期計算該日起的部分時段；預設是全時間。
-
-舊 WSL history 不會自動改寫。使用上面的 `import-history` 指令一次匯入即可，原始檔保留、重複匯入不會重複加總。更新程式時也不用清除 `%LOCALAPPDATA%\gpu-burn-rs`。
-
-Friendly 預設會降低排隊深度並稍作節流，目的是改善共用顯示卡時的可操作性；實際是否減少你的 RTX 3090 桌面卡住，需要在你的電腦驗證。一般 GitHub Actions 可以驗證 Windows 編譯、介面、計時與 CUDA 核心編譯，無法替代實體顯示卡長時間實測。
-
 ## License
 
 BSD-2-Clause. Upstream attribution and bundled dependency notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). NVIDIA libraries retain their separate redistribution licenses.
